@@ -2,6 +2,7 @@
   "use strict";
 
   const STORAGE_KEY = "mygo_hkg09_receipt";
+  const ABACUS_BASE = "https://abacus.jasoncameron.dev";
   const cfg = window.SITE_CONFIG;
   if (!cfg) {
     return;
@@ -9,6 +10,9 @@
 
   const selectedIds = new Set();
   const flippedIds = new Set();
+  const remoteCounts = {};
+  let countsLoaded = false;
+  let isSubmitting = false;
   let lightboxState = { itemId: null, side: "front" };
   let latestReceipt = null;
 
@@ -22,6 +26,18 @@
 
   function getItemById(id) {
     return cfg.items.find((item) => item.id === id);
+  }
+
+  function getQuota(item) {
+    const limit = Number(item.limit) || 0;
+    const remote = Number(remoteCounts[item.id]) || 0;
+    const offset = Number(item.claimedOffset) || 0;
+    const used = limit > 0
+      ? Math.min(limit, Math.max(0, remote + offset))
+      : Math.max(0, remote + offset);
+    const remaining = limit > 0 ? Math.max(0, limit - used) : Infinity;
+    const isFull = item.status === "soldout" || (limit > 0 && remaining <= 0);
+    return { limit, used, remaining, isFull };
   }
 
   function generateReceiptCode() {
@@ -94,6 +110,7 @@
       idWrap.appendChild(textWrap);
 
       const badge = el("span", "status-badge " + item.status, item.statusLabel);
+      badge.dataset.statusBadge = item.id;
       head.appendChild(idWrap);
       head.appendChild(badge);
       card.appendChild(head);
@@ -131,6 +148,25 @@
       flipStage.addEventListener("click", () => toggleFlip(item.id));
       card.appendChild(flipStage);
 
+      // Quota bar
+      const quotaRow = el("div", "quota-row");
+      const quotaMeta = el("div", "quota-meta");
+      const quotaText = el("span", "mono", "");
+      quotaText.dataset.quotaText = item.id;
+      const quotaRem = el("span", "quota-rem", "");
+      quotaRem.dataset.quotaRem = item.id;
+      quotaMeta.appendChild(quotaText);
+      quotaMeta.appendChild(quotaRem);
+
+      const quotaBar = el("div", "quota-bar");
+      const quotaFill = el("div", "quota-fill");
+      quotaFill.dataset.quotaFill = item.id;
+      quotaBar.appendChild(quotaFill);
+
+      quotaRow.appendChild(quotaMeta);
+      quotaRow.appendChild(quotaBar);
+      card.appendChild(quotaRow);
+
       // Description
       card.appendChild(el("p", "card-desc", item.desc));
 
@@ -149,16 +185,10 @@
         openLightbox(item.id, side);
       });
 
-      const selectBtn = el("button", "select-toggle-btn");
+      const selectBtn = el("button", "select-toggle-btn", "选入互换单");
       selectBtn.type = "button";
       selectBtn.dataset.selectBtn = item.id;
-      if (item.status === "soldout") {
-        selectBtn.disabled = true;
-        selectBtn.textContent = "已换完";
-      } else {
-        selectBtn.textContent = "选入互换单";
-        selectBtn.addEventListener("click", () => toggleSelect(item.id));
-      }
+      selectBtn.addEventListener("click", () => toggleSelect(item.id));
 
       actions.appendChild(flipBtn);
       actions.appendChild(zoomBtn);
@@ -177,14 +207,20 @@
     cfg.items.forEach((item) => {
       const label = el("label", "chip-option");
       label.dataset.chipFor = item.id;
-      if (item.status === "soldout") label.classList.add("is-disabled");
 
       const checkbox = document.createElement("input");
       checkbox.type = "checkbox";
       checkbox.name = "items";
       checkbox.value = item.id;
-      checkbox.disabled = item.status === "soldout";
       checkbox.addEventListener("change", () => {
+        const q = getQuota(item);
+        if (q.isFull) {
+          checkbox.checked = false;
+          selectedIds.delete(item.id);
+          updateQuotaUI();
+          syncSelectionUI();
+          return;
+        }
         if (checkbox.checked) {
           selectedIds.add(item.id);
         } else {
@@ -196,12 +232,192 @@
 
       const textWrap = el("span", "chip-text");
       textWrap.appendChild(el("span", "chip-name", item.name));
-      textWrap.appendChild(el("span", "chip-meta", item.finish + " · " + item.statusLabel));
+      const metaNode = el("span", "chip-meta", item.finish + " · " + item.statusLabel);
+      metaNode.dataset.chipMeta = item.id;
+      const quotaNode = el("span", "chip-quota mono", "");
+      quotaNode.dataset.chipQuota = item.id;
+      textWrap.appendChild(metaNode);
+      textWrap.appendChild(quotaNode);
 
       label.appendChild(checkbox);
       label.appendChild(textWrap);
       container.appendChild(label);
     });
+  }
+
+  function updateQuotaUI() {
+    let allFull = cfg.items.length > 0;
+
+    cfg.items.forEach((item) => {
+      const q = getQuota(item);
+      if (!q.isFull) allFull = false;
+      if (q.isFull) selectedIds.delete(item.id);
+
+      const isLow = q.limit > 0 && !q.isFull && q.remaining <= 2;
+      const pct = q.limit > 0 ? Math.min(100, Math.round((q.used / q.limit) * 100)) : 0;
+
+      const card = qs('.ticket-card[data-item-id="' + item.id + '"]');
+      if (card) card.classList.toggle("is-soldout", q.isFull);
+
+      const badge = qs('[data-status-badge="' + item.id + '"]');
+      if (badge) {
+        badge.className = "status-badge " + (q.isFull ? "soldout" : item.status);
+        badge.textContent = q.isFull ? "已约满" : item.statusLabel;
+      }
+
+      const quotaText = qs('[data-quota-text="' + item.id + '"]');
+      if (quotaText) {
+        quotaText.textContent = q.limit > 0
+          ? "已登记 " + q.used + " / " + q.limit + " 张"
+          : "已登记 " + q.used + " 张";
+      }
+
+      const quotaRem = qs('[data-quota-rem="' + item.id + '"]');
+      if (quotaRem) {
+        quotaRem.className = "quota-rem" + (q.isFull ? " is-full" : isLow ? " is-low" : "");
+        if (q.isFull) {
+          quotaRem.textContent = "已约满 · 停止登记";
+        } else if (q.limit > 0) {
+          quotaRem.textContent = "剩余 " + q.remaining + " 张";
+        } else {
+          quotaRem.textContent = "不限量";
+        }
+      }
+
+      const quotaFill = qs('[data-quota-fill="' + item.id + '"]');
+      if (quotaFill) {
+        quotaFill.style.width = pct + "%";
+        quotaFill.className = "quota-fill" + (q.isFull ? " is-full" : isLow ? " is-low" : "");
+      }
+
+      const selectBtn = qs('[data-select-btn="' + item.id + '"]');
+      if (selectBtn) {
+        if (q.isFull) {
+          selectBtn.disabled = true;
+          selectBtn.classList.remove("is-selected");
+          selectBtn.setAttribute("aria-pressed", "false");
+          selectBtn.textContent = q.limit > 0
+            ? "已约满（" + q.used + "/" + q.limit + "）"
+            : "已约满";
+        } else {
+          selectBtn.disabled = false;
+        }
+      }
+
+      const chip = qs('[data-chip-for="' + item.id + '"]');
+      const checkbox = chip ? chip.querySelector('input[type="checkbox"]') : null;
+      const chipMeta = qs('[data-chip-meta="' + item.id + '"]');
+      const chipQuota = qs('[data-chip-quota="' + item.id + '"]');
+
+      if (chip) chip.classList.toggle("is-disabled", q.isFull);
+      if (checkbox) {
+        checkbox.disabled = q.isFull;
+        if (q.isFull) checkbox.checked = false;
+      }
+      if (chipMeta) {
+        chipMeta.textContent = item.finish + " · " + (q.isFull ? "已约满" : item.statusLabel);
+      }
+      if (chipQuota) {
+        chipQuota.className = "chip-quota mono" + (q.isFull ? " is-full" : isLow ? " is-low" : "");
+        if (q.isFull) {
+          chipQuota.textContent = q.limit > 0
+            ? "已约满（" + q.used + "/" + q.limit + "）"
+            : "已约满";
+        } else if (q.limit > 0) {
+          chipQuota.textContent = "剩余 " + q.remaining + "/" + q.limit + " 张";
+        } else {
+          chipQuota.textContent = "不限量";
+        }
+      }
+    });
+
+    const submitBtn = qs("#submit-btn");
+    const labelNode = submitBtn ? submitBtn.querySelector(".btn-label") : null;
+    if (submitBtn && labelNode && !isSubmitting) {
+      if (allFull) {
+        submitBtn.disabled = true;
+        labelNode.textContent = "全部款式已约满，暂停登记";
+        showFormStatus("三款票根均已达到登记上限，当前不再接受新登记，感谢大家支持！");
+      } else {
+        submitBtn.disabled = false;
+        labelNode.textContent = "提交互换登记";
+      }
+    }
+  }
+
+  async function fetchWithTimeout(url, options, timeoutMs) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs || 5000);
+    try {
+      return await fetch(url, Object.assign({}, options, { signal: controller.signal }));
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function fetchCounts() {
+    const useWebhook = Boolean(cfg.webhookUrl && cfg.webhookUrl.trim());
+    try {
+      if (useWebhook) {
+        const res = await fetchWithTimeout(cfg.webhookUrl.trim(), { method: "GET" }, 5000);
+        if (res.ok) {
+          const data = await res.json();
+          const map = data && typeof data.counts === "object" ? data.counts : data;
+          if (map && typeof map === "object") {
+            cfg.items.forEach((item) => {
+              if (map[item.id] !== undefined) {
+                remoteCounts[item.id] = Number(map[item.id]) || 0;
+              }
+            });
+          }
+        }
+      } else if (cfg.counterNamespace) {
+        const ns = encodeURIComponent(cfg.counterNamespace);
+        await Promise.all(
+          cfg.items.map(async (item) => {
+            const url = ABACUS_BASE + "/get/" + ns + "/" + encodeURIComponent(item.id);
+            const res = await fetchWithTimeout(url, { method: "GET" }, 5000);
+            if (res.status === 200) {
+              const data = await res.json();
+              remoteCounts[item.id] = Number(data && data.value) || 0;
+            } else if (res.status === 404) {
+              remoteCounts[item.id] = 0;
+            }
+          })
+        );
+      }
+    } catch (_err) {
+      // Keep previous/local counts when offline
+    } finally {
+      countsLoaded = true;
+      updateQuotaUI();
+      syncSelectionUI();
+    }
+  }
+
+  async function incrementRemoteCounts(itemIds) {
+    const useWebhook = Boolean(cfg.webhookUrl && cfg.webhookUrl.trim());
+    if (useWebhook || !cfg.counterNamespace) return;
+
+    const ns = encodeURIComponent(cfg.counterNamespace);
+    await Promise.all(
+      itemIds.map(async (id) => {
+        try {
+          const url = ABACUS_BASE + "/hit/" + ns + "/" + encodeURIComponent(id);
+          const res = await fetchWithTimeout(url, { method: "GET" }, 5000);
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.value !== undefined) {
+              remoteCounts[id] = Number(data.value) || remoteCounts[id] || 0;
+            }
+          }
+        } catch (_err) {
+          // Non-blocking: email submission already succeeded
+        }
+      })
+    );
+    updateQuotaUI();
+    syncSelectionUI();
   }
 
   function toggleFlip(itemId) {
@@ -231,7 +447,7 @@
 
   function toggleSelect(itemId) {
     const item = getItemById(itemId);
-    if (!item || item.status === "soldout") return;
+    if (!item || getQuota(item).isFull) return;
     if (selectedIds.has(itemId)) {
       selectedIds.delete(itemId);
     } else {
@@ -243,14 +459,16 @@
 
   function syncSelectionUI() {
     cfg.items.forEach((item) => {
-      const checked = selectedIds.has(item.id);
+      const q = getQuota(item);
+      if (q.isFull) selectedIds.delete(item.id);
+      const checked = !q.isFull && selectedIds.has(item.id);
       const card = qs('.ticket-card[data-item-id="' + item.id + '"]');
       const selectBtn = qs('[data-select-btn="' + item.id + '"]');
       const chip = qs('[data-chip-for="' + item.id + '"]');
       const checkbox = chip ? chip.querySelector('input[type="checkbox"]') : null;
 
       if (card) card.classList.toggle("is-selected", checked);
-      if (selectBtn && item.status !== "soldout") {
+      if (selectBtn && !q.isFull) {
         selectBtn.classList.toggle("is-selected", checked);
         selectBtn.textContent = checked ? "✓ 已选入互换单" : "选入互换单";
         selectBtn.setAttribute("aria-pressed", checked ? "true" : "false");
@@ -493,6 +711,7 @@
 
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (isSubmitting) return;
       showFormStatus("");
       ["err-items", "err-cn", "err-slot", "err-contact", "err-offer"].forEach(clearError);
 
@@ -536,6 +755,27 @@
         return;
       }
 
+      const submitBtn = qs("#submit-btn");
+      const labelNode = submitBtn ? submitBtn.querySelector(".btn-label") : null;
+      isSubmitting = true;
+      if (submitBtn) submitBtn.disabled = true;
+      if (labelNode) labelNode.textContent = "正在核对余量并提交...";
+
+      // Re-check latest live counts before sending
+      await fetchCounts();
+      const fullItems = items.filter((item) => getQuota(item).isFull);
+      if (fullItems.length > 0) {
+        fullItems.forEach((item) => selectedIds.delete(item.id));
+        isSubmitting = false;
+        updateQuotaUI();
+        syncSelectionUI();
+        const names = fullItems
+          .map((item) => item.name + (item.limit ? "（上限 " + item.limit + " 张）" : ""))
+          .join("、");
+        showFormStatus(names + " 已达到登记上限，不再接受登记，请重新确认选择。");
+        return;
+      }
+
       const receipt = {
         code: generateReceiptCode(),
         itemIds: items.map((i) => i.id),
@@ -549,15 +789,11 @@
         submittedAt: new Date().toLocaleString("zh-CN", { hour12: false })
       };
 
-      const submitBtn = qs("#submit-btn");
-      const labelNode = submitBtn ? submitBtn.querySelector(".btn-label") : null;
-      if (submitBtn) submitBtn.disabled = true;
-      if (labelNode) labelNode.textContent = "正在提交...";
-
       try {
         const result = await submitToBackend(receipt);
         receipt.delivery = result.usedWebhook ? "webhook" : "formsubmit";
         saveReceiptLocally(receipt);
+        await incrementRemoteCounts(receipt.itemIds);
         renderReceipt(
           receipt,
           "success",
@@ -579,8 +815,9 @@
             "，或使用下方备用链接提交。"
         );
       } finally {
-        if (submitBtn) submitBtn.disabled = false;
-        if (labelNode) labelNode.textContent = "提交互换登记";
+        isSubmitting = false;
+        updateQuotaUI();
+        syncSelectionUI();
       }
     });
   }
@@ -648,6 +885,7 @@
         if (receiptBox) receiptBox.hidden = true;
         if (form) {
           form.hidden = false;
+          fetchCounts();
           form.scrollIntoView({ behavior: "smooth", block: "start" });
         }
       });
@@ -690,7 +928,9 @@
   renderMeetupSlots();
   renderGallery();
   renderFormChips();
+  updateQuotaUI();
   syncSelectionUI();
   bindForm();
   bindControls();
+  fetchCounts();
 })();

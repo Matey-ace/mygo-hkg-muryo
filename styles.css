@@ -308,6 +308,15 @@ button, input, select, textarea {
   background: #e5c579;
 }
 
+.btn-primary:disabled {
+  background: #47576e;
+  color: #b7c4d6;
+  border-color: rgba(156, 178, 206, 0.25);
+  opacity: 0.85;
+  transform: none;
+  cursor: not-allowed;
+}
+
 .btn-secondary {
   background: rgba(255, 255, 255, 0.04);
   color: var(--silk-white);
@@ -441,6 +450,14 @@ button, input, select, textarea {
 .ticket-card.is-selected {
   border-color: var(--enig-gold);
   box-shadow: 0 0 0 1px rgba(216, 180, 99, 0.35), 0 16px 34px rgba(0, 0, 0, 0.35);
+}
+
+.ticket-card.is-soldout {
+  border-color: rgba(156, 178, 206, 0.22);
+}
+
+.ticket-card.is-soldout .flip-stage img {
+  filter: grayscale(0.45) opacity(0.82);
 }
 
 .card-head {
@@ -581,8 +598,60 @@ button, input, select, textarea {
   font-weight: 600;
 }
 
+.quota-row {
+  margin-top: 12px;
+}
+
+.quota-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--silk-muted);
+  margin-bottom: 6px;
+}
+
+.quota-rem {
+  font-weight: 700;
+  color: var(--enig-gold);
+}
+
+.quota-rem.is-low {
+  color: var(--copper-rose);
+}
+
+.quota-rem.is-full {
+  color: #8fa3bd;
+}
+
+.quota-bar {
+  height: 6px;
+  width: 100%;
+  border-radius: 999px;
+  background: rgba(6, 15, 27, 0.85);
+  border: 1px solid rgba(156, 178, 206, 0.16);
+  overflow: hidden;
+}
+
+.quota-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: var(--enig-gold);
+  transition: width 0.32s ease, background-color 0.2s ease;
+}
+
+.quota-fill.is-low {
+  background: var(--copper-rose);
+}
+
+.quota-fill.is-full {
+  background: #64758b;
+}
+
 .card-desc {
-  margin: 12px 0 14px;
+  margin: 10px 0 14px;
   font-size: 0.88rem;
   color: var(--silk-muted);
   flex: 1;
@@ -635,10 +704,10 @@ button, input, select, textarea {
 }
 
 .select-toggle-btn:disabled {
-  opacity: 0.45;
+  background: rgba(156, 178, 206, 0.14);
+  border-color: rgba(156, 178, 206, 0.28);
+  color: #8fa3bd;
   cursor: not-allowed;
-  border-color: rgba(156, 178, 206, 0.3);
-  color: var(--silk-muted);
 }
 
 /* Exchange Rules Strip */
@@ -743,8 +812,32 @@ button, input, select, textarea {
 }
 
 .chip-option.is-disabled {
-  opacity: 0.45;
+  background: rgba(156, 178, 206, 0.08);
+  border-color: rgba(156, 178, 206, 0.2);
+  color: #8fa3bd;
+  opacity: 0.72;
   cursor: not-allowed;
+}
+
+.chip-option.is-disabled .chip-name,
+.chip-option.is-disabled .chip-meta {
+  color: #8fa3bd;
+}
+
+.chip-quota {
+  display: inline-block;
+  margin-top: 3px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--enig-gold);
+}
+
+.chip-quota.is-low {
+  color: var(--copper-rose);
+}
+
+.chip-quota.is-full {
+  color: #8fa3bd;
 }
 
 .chip-option input[type="checkbox"] {

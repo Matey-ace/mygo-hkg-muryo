@@ -19,27 +19,54 @@
 
 ---
 
-## 日常改余量 / 停换 / 加联系方式
+## 限量与自动停收规则
 
-不需要重新搭建，直接在 GitHub 网页打开 [`config.js`](config.js) 点铅笔图标编辑并提交（Commit），GitHub Pages 会自动在约 1 分钟内更新：
+当前默认名额：
 
-- **修改某款状态**：修改对应条目的 `status` 和 `statusLabel`
-  - `"available"`：开放互换
-  - `"wip"`：打样中 · 意向预约
-  - `"soldout"`：已换完（表单会自动禁用勾选）
-- **修改面交时段**：编辑 `meetupSlots` 数组。
-- **修改联系方式提示**：编辑 `organizerContactNote`。
+| 款式 | 上限 | 满额效果 |
+| --- | --- | --- |
+| 千早爱音（蓝板 × 沉金/银） | **10 张** | 卡片「已约满」、选择按钮与表单勾选自动变灰禁用 |
+| 高松灯（青板 × 玫瑰金） | **10 张** | 卡片「已约满」、选择按钮与表单勾选自动变灰禁用 |
+| 要乐奈（藏青 × 沉金 · 打样中） | **5 张** | 卡片「已约满」、选择按钮与表单勾选自动变灰禁用 |
+
+- 计数通过免费公开的 [Abacus Counter API](https://abacus.jasoncameron.dev/) 实时共享，提交前还会再拉取一次最新余量，防止超额登记。
+- 当三款全部达到上限时，底部「提交互换登记」按钮也会自动变灰并暂停接收登记。
+
+### 如何调整上限 / 手动微调余量 / 清零重置
+
+直接打开 GitHub 上的 [`config.js`](config.js) 点铅笔图标修改并提交即可自动更新：
+
+- **修改上限**：调整对应款式的 `limit`（填 `0` 表示不限量）。
+- **线下预留或取消释放**：调整 `claimedOffset`
+  - 比如线下已留出 2 张，填 `2`；
+  - 比如有人取消了 1 张想把名额放回去，填 `-1`。
+- **云端计数清零重来**：把 `counterNamespace` 末尾版本号改掉（例如 `v1` 改为 `v2`）。
+- **直接强制停换某款**：把 `status` 改为 `"soldout"`。
 
 ---
 
-## 进阶（可选）：自动写入 Google 表格
+## 进阶（可选）：自动写入 Google 表格并由表格强一致限流
 
-如果你想把所有登记集中存到一张 Google 表格里管理：
+如果你想把所有登记集中存到 Google 表格里管理，并用表格行数作为权威计数：
 
 1. 新建一张 Google Sheet，点菜单 **扩展程序 → Apps Script**。
 2. 粘贴下面的代码并保存：
 
 ```javascript
+function doGet() {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var rows = sheet.getDataRange().getValues();
+  var counts = { anon: 0, tomori: 0, rana: 0 };
+  for (var i = 1; i < rows.length; i++) {
+    var ids = String(rows[i][2] || "");
+    if (ids.indexOf("千早爱音") >= 0) counts.anon++;
+    if (ids.indexOf("高松灯") >= 0) counts.tomori++;
+    if (ids.indexOf("要乐奈") >= 0) counts.rana++;
+  }
+  return ContentService.createTextOutput(JSON.stringify({ counts: counts }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
 function doPost(e) {
   var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
   var d = JSON.parse(e.postData.contents);
@@ -57,4 +84,4 @@ function doPost(e) {
 ```
 
 3. 点击 **部署 → 新建部署 → 类型选「Web 应用」**，谁可以访问选 **任何人**，复制生成的 Web 应用 URL。
-4. 把该 URL 填入 `config.js` 的 `webhookUrl` 字段并提交，站点就会优先写入 Google 表格。
+4. 把该 URL 填入 `config.js` 的 `webhookUrl` 字段并提交，站点就会优先从表格读取计数并写入新登记。
