@@ -45,43 +45,12 @@
 
 ---
 
-## 进阶（可选）：自动写入 Google 表格并由表格强一致限流
+## 进阶：接入 Google 表格作为后台（强一致限流）
 
-如果你想把所有登记集中存到 Google 表格里管理，并用表格行数作为权威计数：
+如果你想把所有登记集中存到 Google 表格里管理，并用表格行数作为权威计数（推荐）：
 
 1. 新建一张 Google Sheet，点菜单 **扩展程序 → Apps Script**。
-2. 粘贴下面的代码并保存：
-
-```javascript
-function doGet() {
-  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
-  var rows = sheet.getDataRange().getValues();
-  var counts = { anon: 0, tomori: 0, rana: 0 };
-  for (var i = 1; i < rows.length; i++) {
-    var ids = String(rows[i][2] || "");
-    if (ids.indexOf("千早爱音") >= 0) counts.anon++;
-    if (ids.indexOf("高松灯") >= 0) counts.tomori++;
-    if (ids.indexOf("要乐奈") >= 0) counts.rana++;
-  }
-  return ContentService.createTextOutput(JSON.stringify({ counts: counts }))
-    .setMimeType(ContentService.MimeType.JSON);
-}
-
-function doPost(e) {
-  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
-  var d = JSON.parse(e.postData.contents);
-  if (sheet.getLastRow() === 0) {
-    sheet.appendRow(["编号", "时间", "款式", "圈名/CN", "平台", "联系方式", "交换无料", "面交时段", "备注"]);
-  }
-  sheet.appendRow([
-    d.code || "", d.submittedAt || "", (d.itemNames || []).join("、"),
-    d.cn || "", d.contactPlatform || "", d.contactId || "",
-    d.offerItem || "", d.meetupSlot || "", d.notes || ""
-  ]);
-  return ContentService.createTextOutput(JSON.stringify({ ok: true }))
-    .setMimeType(ContentService.MimeType.JSON);
-}
-```
-
-3. 点击 **部署 → 新建部署 → 类型选「Web 应用」**，谁可以访问选 **任何人**，复制生成的 Web 应用 URL。
-4. 把该 URL 填入 `config.js` 的 `webhookUrl` 字段并提交，站点就会优先从表格读取计数并写入新登记。
+2. 复制本仓库的 [`apps-script.gs`](apps-script.gs) 全部内容，替换 `Code.gs` 并保存。
+3. 点击 **部署 → 新建部署 → 类型选「Web 应用」**，执行身份选 **我**，谁可以访问选 **任何人**，完成授权后复制生成的 Web 应用 URL（`https://script.google.com/macros/s/.../exec`）。
+4. 把该 URL 填入 `config.js` 的 `webhookUrl` 字段并提交，站点就会优先从表格读取计数、由表格加锁防超额并自动写入新登记。
+5. 日常管理：在表格中**删除某一行**，或将最后一列「状态」改为 **`已取消`** / `作废` / `取消`，即可自动释放对应名额。

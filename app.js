@@ -359,7 +359,9 @@
     const useWebhook = Boolean(cfg.webhookUrl && cfg.webhookUrl.trim());
     try {
       if (useWebhook) {
-        const res = await fetchWithTimeout(cfg.webhookUrl.trim(), { method: "GET" }, 5000);
+        const base = cfg.webhookUrl.trim();
+        const url = base + (base.indexOf("?") >= 0 ? "&" : "?") + "t=" + Date.now();
+        const res = await fetchWithTimeout(url, { method: "GET", redirect: "follow" }, 6000);
         if (res.ok) {
           const data = await res.json();
           const map = data && typeof data.counts === "object" ? data.counts : data;
@@ -680,12 +682,17 @@
           提交时间: receipt.submittedAt
         };
 
+    // Google Apps Script Web Apps reject CORS preflight for application/json;
+    // text/plain;charset=utf-8 is a CORS simple request and still carries raw JSON text.
     const res = await fetch(endpoint, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json"
-      },
+      redirect: "follow",
+      headers: useWebhook
+        ? { "Content-Type": "text/plain;charset=utf-8" }
+        : {
+            "Content-Type": "application/json",
+            Accept: "application/json"
+          },
       body: JSON.stringify(payload)
     });
 
@@ -696,8 +703,24 @@
       body = null;
     }
 
+    if (useWebhook && body && typeof body.counts === "object") {
+      cfg.items.forEach((item) => {
+        if (body.counts[item.id] !== undefined) {
+          remoteCounts[item.id] = Number(body.counts[item.id]) || 0;
+        }
+      });
+    }
+
     if (!res.ok) {
       throw new Error("HTTP " + res.status);
+    }
+    if (useWebhook && body && body.ok === false) {
+      const err = new Error(body.message || "表格接口写入失败");
+      if (body.error === "full") {
+        err.isFullQuota = true;
+        err.fullItems = Array.isArray(body.fullItems) ? body.fullItems : [];
+      }
+      throw err;
     }
     if (!useWebhook && body && String(body.success).toLowerCase() === "false") {
       throw new Error(body.message || "FormSubmit 返回未成功状态");
@@ -802,6 +825,14 @@
             "。请留意私信/好友申请，也可以点击下方按钮复制留档。"
         );
       } catch (err) {
+        if (err && err.isFullQuota) {
+          (err.fullItems || []).forEach((id) => selectedIds.delete(id));
+          isSubmitting = false;
+          updateQuotaUI();
+          syncSelectionUI();
+          showFormStatus(err.message + "，请取消对应勾选或更换其他款式。");
+          return;
+        }
         receipt.delivery = "local_fallback";
         saveReceiptLocally(receipt);
         const reason = err && err.message ? err.message : "网络或接口未激活";

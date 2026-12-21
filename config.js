@@ -19,7 +19,7 @@ window.SITE_CONFIG = {
   eventSubtitle: "香港還想編 · 2027.01.03 19:00 · ASIAWORLD-EXPO HALL 5 // HKG",
   coordinates: "22°19'17\"N 113°56'37\"E",
   formSubmitEmail: "neriahgogay21@gmail.com",
-  webhookUrl: "",
+  webhookUrl: "https://script.google.com/macros/s/AKfycbxTmAC3ZiEkFHBlD9Zqeo8ECYFDsQmEs7NRO8myxxlNrbav3CbcdfZI5e6a7dHVhYl2/exec",
   counterNamespace: "matey-ace.github.io-mygo-hkg09-v1",
   githubRepo: "Matey-ace/mygo-hkg-muryo",
   organizerContactNote: "提交后请留意私信/好友申请，或复制回执信息直接联系 Matey",
