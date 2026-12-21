@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>港GO 无料互换登记 · MyGO!!!!! 9th LIVE PCB 票根</title>
+  <meta name="description" content="MyGO!!!!! 9th LIVE「つなぎ目の向こうに」香港還想編 PCB 票根无料互换登记站 — 千早爱音 / 高松灯 / 要乐奈（打样中） · by Matey" />
+  <meta property="og:title" content="港GO 无料互换登记 · PCB 票根" />
+  <meta property="og:description" content="MyGO!!!!! 9th LIVE 香港還想編 2027.01.03 PCB 票根无料展示与互换登记。" />
+  <meta property="og:image" content="assets/anon_front.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <!-- Quick banner if a previous receipt is stored locally -->
+    <div id="last-receipt-banner" class="last-banner" hidden>
+      <span>检测到你本机有一份上次提交的登记回执：<strong id="last-receipt-code" class="mono"></strong></span>
+      <div class="last-banner-actions">
+        <button type="button" id="show-last-receipt-btn" class="link-btn">查看上次登记回执</button>
+        <button type="button" id="dismiss-last-receipt-btn" class="link-btn muted" aria-label="忽略提示">隐藏</button>
+      </div>
+    </div>
+
+    <!-- Hero: Full-width PCB Ticket -->
+    <header class="hero-ticket" role="banner">
+      <span class="fiducial tl" aria-hidden="true"></span>
+      <span class="fiducial tr" aria-hidden="true"></span>
+      <span class="fiducial bl" aria-hidden="true"></span>
+      <span class="fiducial br" aria-hidden="true"></span>
+      <span class="ticket-notch notch-top" aria-hidden="true"></span>
+      <span class="ticket-notch notch-bottom" aria-hidden="true"></span>
+
+      <div class="hero-main">
+        <div class="hero-topline mono">
+          <span>BangDream!!!!!</span>
+          <span class="hairline" aria-hidden="true"></span>
+          <span>NO.09 / HKG</span>
+        </div>
+        <p id="hero-event-title" class="hero-event">MyGO!!!!! 9th LIVE「つなぎ目の向こうに」</p>
+        <h1 class="hero-title">港GO <span class="gold-text">无料互换登记</span></h1>
+        <p id="hero-event-subtitle" class="hero-meta mono">香港還想編 · 2027.01.03 19:00 · ASIAWORLD-EXPO HALL 5 // HKG</p>
+        <p id="hero-coords" class="hero-coords mono">22°19'17"N 113°56'37"E</p>
+
+        <div class="hero-actions">
+          <a href="#register" class="btn btn-primary">立即登记互换</a>
+          <a href="#gallery" class="btn btn-secondary">查看三款票根</a>
+        </div>
+      </div>
+
+      <div class="hero-stub" aria-hidden="true">
+        <span class="stub-kicker mono">PASS</span>
+        <span class="stub-num display">No.09</span>
+        <span class="stub-loc mono">HKG</span>
+        <svg class="compass-svg" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="50" cy="50" r="40" stroke="currentColor" stroke-width="2.5" />
+          <circle cx="50" cy="50" r="32" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3" opacity="0.65" />
+          <polygon points="50,6 57,43 94,50 57,57 50,94 43,57 6,50 43,43" fill="currentColor" />
+          <polygon points="50,24 54,46 76,50 54,54 50,76 46,54 24,50 46,46" fill="#0B192C" opacity="0.55" />
+          <circle cx="50" cy="50" r="4" fill="#0B192C" stroke="currentColor" stroke-width="2" />
+        </svg>
+        <span class="stub-by mono">made by <em id="hero-organizer">Matey</em></span>
+      </div>
+    </header>
+
+    <!-- Reusable PCB Perforation Divider -->
+    <div class="pcb-perf" aria-hidden="true">
+      <span class="perf-notch left"></span>
+      <div class="perf-track">
+        <span class="perf-pad"></span>
+        <span class="perf-hole"></span>
+        <span class="perf-pad"></span>
+        <span class="perf-hole"></span>
+        <span class="perf-pad"></span>
+        <span class="perf-hole"></span>
+        <span class="perf-pad"></span>
+        <span class="perf-hole"></span>
+        <span class="perf-pad"></span>
+        <span class="perf-hole"></span>
+        <span class="perf-pad"></span>
+      </div>
+      <span class="perf-notch right"></span>
+    </div>
+
+    <main>
+      <!-- Interactive 3D Flip Showcase -->
+      <section id="gallery" class="section" aria-labelledby="gallery-heading">
+        <div class="section-head">
+          <div>
+            <p class="section-kicker mono">PCB TICKET SPECIMENS</p>
+            <h2 id="gallery-heading" class="section-title">三款票根正反面预览</h2>
+          </div>
+          <p class="section-hint">点击卡面即可 3D 翻转查看背面，也可直接勾选加入下方互换单。</p>
+        </div>
+
+        <div id="ticket-grid" class="ticket-grid" role="list"></div>
+      </section>
+
+      <!-- Exchange Rules Strip -->
+      <section id="rules" class="rules-strip" aria-label="互换说明">
+        <article class="rule-item">
+          <h3 class="rule-title">互换方式</h3>
+          <p>以同场或同企划无料互换为主，提交时简要写明你准备交换的无料即可。</p>
+        </article>
+        <article class="rule-item">
+          <h3 class="rule-title">面交安排</h3>
+          <p>2027.01.03 亚洲国际博览馆 Hall 5 场外/大厅或散场后，具体位置私聊敲定。</p>
+        </article>
+        <article class="rule-item">
+          <h3 class="rule-title">乐奈款打样说明</h3>
+          <p>要乐奈（藏青 × 沉金）仍在打样中，当前开放意向预约，实物颜色与细节以最终成品为准。</p>
+        </article>
+      </section>
+
+      <!-- PCB Perforation Divider -->
+      <div class="pcb-perf" aria-hidden="true">
+        <span class="perf-notch left"></span>
+        <div class="perf-track">
+          <span class="perf-pad"></span>
+          <span class="perf-hole"></span>
+          <span class="perf-pad"></span>
+          <span class="perf-hole"></span>
+          <span class="perf-pad"></span>
+          <span class="perf-hole"></span>
+          <span class="perf-pad"></span>
+          <span class="perf-hole"></span>
+          <span class="perf-pad"></span>
+          <span class="perf-hole"></span>
+          <span class="perf-pad"></span>
+        </div>
+        <span class="perf-notch right"></span>
+      </div>
+
+      <!-- Registration Form -->
+      <section id="register" class="section" aria-labelledby="register-heading">
+        <div class="section-head">
+          <div>
+            <p class="section-kicker mono">EXCHANGE REGISTRATION</p>
+            <h2 id="register-heading" class="section-title">登记想换的无料</h2>
+          </div>
+          <p id="organizer-note" class="section-hint">提交后请留意私信/好友申请，或复制回执信息直接联系 Matey</p>
+        </div>
+
+        <form id="exchange-form" class="pcb-form" novalidate>
+          <!-- Honeypot for bots -->
+          <input type="text" name="_honey" tabindex="-1" autocomplete="off" class="sr-only-field" aria-hidden="true" />
+
+          <fieldset class="form-group">
+            <legend class="field-label">想换的款式 <span class="req">*</span> <span class="label-sub">（可多选，与上方卡片按钮联动）</span></legend>
+            <div id="item-chips" class="item-chips"></div>
+            <p id="err-items" class="field-error" role="alert" hidden></p>
+          </fieldset>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="input-cn" class="field-label">你的圈名 / CN <span class="req">*</span></label>
+              <input id="input-cn" name="cn" type="text" maxlength="60" placeholder="例如：小灯 / 爱音推" required autocomplete="nickname" />
+              <p id="err-cn" class="field-error" role="alert" hidden></p>
+            </div>
+
+            <div class="form-group">
+              <label for="input-slot" class="field-label">预计面交时间 <span class="req">*</span></label>
+              <select id="input-slot" name="meetupSlot" required></select>
+              <p id="err-slot" class="field-error" role="alert" hidden></p>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="input-platform" class="field-label">联系平台 <span class="req">*</span></label>
+              <select id="input-platform" name="contactPlatform" required>
+                <option value="QQ">QQ</option>
+                <option value="微信">微信</option>
+                <option value="小红书">小红书</option>
+                <option value="微博">微博</option>
+                <option value="X(Twitter)">X (Twitter)</option>
+                <option value="Email">Email</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="input-contact" class="field-label">联系方式账号 / ID <span class="req">*</span></label>
+              <input id="input-contact" name="contactId" type="text" maxlength="100" placeholder="请填写对应的号码或主页 ID" required />
+              <p id="err-contact" class="field-error" role="alert" hidden></p>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="input-offer" class="field-label">准备拿来互换的无料 <span class="req">*</span></label>
+            <input id="input-offer" name="offerItem" type="text" maxlength="160" placeholder="例如：MyGO 港场亚克力色纸 / 吧唧 / 贴纸等" required />
+            <p id="err-offer" class="field-error" role="alert" hidden></p>
+          </div>
+
+          <div class="form-group">
+            <label for="input-notes" class="field-label">备注 <span class="label-sub">（选填：数量、无料预览图链接、其他约定说明）</span></label>
+            <textarea id="input-notes" name="notes" rows="3" maxlength="500" placeholder="如需换多张或有特殊时间要求，可在此补充"></textarea>
+          </div>
+
+          <div id="form-status" class="form-status" role="status" aria-live="polite" hidden></div>
+
+          <div class="form-submit-row">
+            <button type="submit" id="submit-btn" class="btn btn-primary btn-lg">
+              <span class="btn-label">提交互换登记</span>
+            </button>
+            <span class="privacy-note">表单数据仅通过加密接口发送给发起人 Matey，不会在网页上公开展示你的联系方式。</span>
+          </div>
+        </form>
+
+        <!-- Perforated Ticket Receipt -->
+        <div id="receipt" class="receipt-ticket" hidden aria-live="polite">
+          <div class="receipt-top">
+            <div>
+              <p id="receipt-status-kicker" class="mono receipt-kicker">REGISTRATION LOGGED</p>
+              <h3 id="receipt-title" class="receipt-heading">已收到你的互换登记</h3>
+            </div>
+            <div class="receipt-code-box">
+              <span class="mono code-label">STUB CODE</span>
+              <strong id="receipt-code" class="mono code-value">HKG09-0000</strong>
+            </div>
+          </div>
+
+          <p id="receipt-message" class="receipt-message"></p>
+
+          <dl id="receipt-details" class="receipt-details"></dl>
+
+          <div class="receipt-actions">
+            <button type="button" id="copy-receipt-btn" class="btn btn-primary">复制登记信息</button>
+            <a id="issue-fallback-link" class="btn btn-secondary" target="_blank" rel="noopener noreferrer" hidden>改用 GitHub Issue 提交（公开可见）</a>
+            <button type="button" id="new-registration-btn" class="btn btn-ghost">再填一份登记</button>
+          </div>
+          <p id="issue-warning" class="receipt-warning" hidden>提示：GitHub Issue 对所有人公开可见，预填链接中已自动省略你的联系方式账号，请勿在公开页面留下手机号/私人微信等敏感信息。</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-left">
+        <p class="mono">It's MyGO!!!!! · HONG KONG 2027.01.03</p>
+        <p class="footer-sub">made by <span id="footer-organizer" class="gold-text">Matey</span> · Fan-made freebie exchange page</p>
+      </div>
+      <div class="footer-right">
+        <div class="barcode" aria-hidden="true" id="footer-barcode"></div>
+        <span class="mono footer-pass">PASS 09 // HKG</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Lightbox Modal -->
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>
+    <div class="lightbox-backdrop" data-close-lightbox></div>
+    <div class="lightbox-dialog">
+      <div class="lightbox-head">
+        <div>
+          <h3 id="lightbox-title" class="lightbox-title">票根大图</h3>
+          <p id="lightbox-subtitle" class="mono lightbox-sub"></p>
+        </div>
+        <button type="button" class="lightbox-close" data-close-lightbox aria-label="关闭大图">关闭</button>
+      </div>
+      <div class="lightbox-stage">
+        <img id="lightbox-img" src="" alt="" />
+      </div>
+      <div class="lightbox-controls">
+        <button type="button" id="lightbox-front-btn" class="btn btn-secondary">正面</button>
+        <button type="button" id="lightbox-back-btn" class="btn btn-secondary">背面</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
