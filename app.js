@@ -253,6 +253,8 @@
       if (!q.isFull) allFull = false;
       if (q.isFull) selectedIds.delete(item.id);
 
+      const isManualLock = item.status === "soldout";
+      const closedLabel = isManualLock && item.statusLabel ? item.statusLabel : "已约满";
       const isLow = q.limit > 0 && !q.isFull && q.remaining <= 2;
       const pct = q.limit > 0 ? Math.min(100, Math.round((q.used / q.limit) * 100)) : 0;
 
@@ -262,7 +264,7 @@
       const badge = qs('[data-status-badge="' + item.id + '"]');
       if (badge) {
         badge.className = "status-badge " + (q.isFull ? "soldout" : item.status);
-        badge.textContent = q.isFull ? "已约满" : item.statusLabel;
+        badge.textContent = q.isFull ? closedLabel : item.statusLabel;
       }
 
       const quotaText = qs('[data-quota-text="' + item.id + '"]');
@@ -276,7 +278,7 @@
       if (quotaRem) {
         quotaRem.className = "quota-rem" + (q.isFull ? " is-full" : isLow ? " is-low" : "");
         if (q.isFull) {
-          quotaRem.textContent = "已约满 · 停止登记";
+          quotaRem.textContent = closedLabel + " · 停止登记";
         } else if (q.limit > 0) {
           quotaRem.textContent = "剩余 " + q.remaining + " 张";
         } else {
@@ -296,9 +298,13 @@
           selectBtn.disabled = true;
           selectBtn.classList.remove("is-selected");
           selectBtn.setAttribute("aria-pressed", "false");
-          selectBtn.textContent = q.limit > 0
-            ? "已约满（" + q.used + "/" + q.limit + "）"
-            : "已约满";
+          if (isManualLock) {
+            selectBtn.textContent = closedLabel + "（暂停登记）";
+          } else {
+            selectBtn.textContent = q.limit > 0
+              ? closedLabel + "（" + q.used + "/" + q.limit + "）"
+              : closedLabel;
+          }
         } else {
           selectBtn.disabled = false;
         }
@@ -315,14 +321,18 @@
         if (q.isFull) checkbox.checked = false;
       }
       if (chipMeta) {
-        chipMeta.textContent = item.finish + " · " + (q.isFull ? "已约满" : item.statusLabel);
+        chipMeta.textContent = item.finish + " · " + (q.isFull ? closedLabel : item.statusLabel);
       }
       if (chipQuota) {
         chipQuota.className = "chip-quota mono" + (q.isFull ? " is-full" : isLow ? " is-low" : "");
         if (q.isFull) {
-          chipQuota.textContent = q.limit > 0
-            ? "已约满（" + q.used + "/" + q.limit + "）"
-            : "已约满";
+          if (isManualLock) {
+            chipQuota.textContent = closedLabel + " · 暂停登记";
+          } else {
+            chipQuota.textContent = q.limit > 0
+              ? closedLabel + "（" + q.used + "/" + q.limit + "）"
+              : closedLabel;
+          }
         } else if (q.limit > 0) {
           chipQuota.textContent = "剩余 " + q.remaining + "/" + q.limit + " 张";
         } else {
