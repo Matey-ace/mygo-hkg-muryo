@@ -24,10 +24,8 @@ window.SITE_CONFIG = {
   githubRepo: "Matey-ace/mygo-hkg-muryo",
   organizerContactNote: "提交后请留意私信/好友申请，或复制回执信息直接联系 Matey",
   meetupSlots: [
-    "开场前 15:00–17:30（场馆外/大厅）",
-    "开场前 17:30–19:00（入场前）",
-    "散场后场馆出口附近",
-    "具体时间灵活私聊约"
+    "1.3 off会",
+    "1.3 外场"
   ],
   items: [
     {
