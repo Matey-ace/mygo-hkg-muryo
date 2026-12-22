@@ -13,7 +13,7 @@
  */
 
 var LIMITS = {
-  anon: 10,
+  anon: 12,
   tomori: 10,
   rana: 5
 };

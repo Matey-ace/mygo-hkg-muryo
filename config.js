@@ -34,9 +34,9 @@ window.SITE_CONFIG = {
       romaji: "CHIHAYA ANON",
       memberColor: "#F39AB0",
       finish: "蓝板 × 沉金/银",
-      status: "soldout",
-      statusLabel: "已锁止",
-      limit: 10,
+      status: "available",
+      statusLabel: "开放互换",
+      limit: 12,
       claimedOffset: 0,
       frontImg: "assets/anon_front.jpg",
       backImg: "assets/anon_back.jpg",
@@ -62,13 +62,13 @@ window.SITE_CONFIG = {
       romaji: "KANAME RĀNA",
       memberColor: "#77DD77",
       finish: "藏青 × 沉金",
-      status: "wip",
-      statusLabel: "打样中 · 意向预约",
+      status: "available",
+      statusLabel: "开放互换",
       limit: 5,
       claimedOffset: 0,
       frontImg: "assets/rana_front.jpg",
       backImg: "assets/rana_back.jpg",
-      desc: "藏青阻焊配沉金「抹茶パフェ」，目前仍在打样中，可先登记互换意向，实物以最终成品为准。"
+      desc: "藏青阻焊、白色丝印线稿、沉金「抹茶パフェ」与罗盘，可撕票根孔位。"
     }
   ]
 };
